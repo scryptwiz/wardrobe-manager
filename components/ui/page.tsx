@@ -20,7 +20,7 @@ export function PageHeader({ eyebrow, title, action }: { eyebrow?: string; title
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        {eyebrow ? <p className="mb-2 text-xs font-medium tracking-[0.2em] text-accent uppercase">{eyebrow}</p> : null}
+        {eyebrow ? <p className="mb-2 text-sm text-muted">{eyebrow}</p> : null}
         <h1 className="font-display text-3xl leading-tight sm:text-4xl">{title}</h1>
       </div>
       {action}
@@ -30,7 +30,7 @@ export function PageHeader({ eyebrow, title, action }: { eyebrow?: string; title
 
 export function PageSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading" className="animate-pulse space-y-6">
+    <div aria-busy="true" aria-label="Loading" className="space-y-6">
       <div className="h-10 w-2/3 rounded-lg bg-raised" />
       <div className="h-72 rounded-xl bg-panel" />
       <div className="h-12 rounded-lg bg-panel" />

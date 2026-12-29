@@ -69,9 +69,21 @@ export const PATTERNS = [
   { value: "printed", label: "Printed" },
 ] as const;
 
+export const FABRICS = [
+  { value: "cotton", label: "Cotton" },
+  { value: "denim", label: "Denim" },
+  { value: "knit", label: "Knit" },
+  { value: "linen", label: "Linen" },
+  { value: "wool", label: "Wool" },
+  { value: "leather", label: "Leather" },
+  { value: "silk", label: "Silk" },
+  { value: "synthetic", label: "Synthetic" },
+] as const;
+
 export type Fit = (typeof FITS)[number]["value"];
 export type Length = (typeof LENGTHS)[number]["value"];
 export type Pattern = (typeof PATTERNS)[number]["value"];
+export type Fabric = (typeof FABRICS)[number]["value"];
 
 export const itemDetailsSchema = z.object({
   name: z
@@ -95,6 +107,7 @@ export const itemDetailsSchema = z.object({
   fit: z.enum(optionValues(FITS)).nullable(),
   length: z.enum(optionValues(LENGTHS)).nullable(),
   pattern: z.enum(optionValues(PATTERNS)).nullable(),
+  fabric: z.enum(optionValues(FABRICS)).nullable(),
 });
 
 export type ItemDetails = z.output<typeof itemDetailsSchema>;

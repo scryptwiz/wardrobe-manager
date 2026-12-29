@@ -22,7 +22,7 @@ function writeError(error: unknown): ActionResult<never> {
 }
 
 function details(d: ItemDetails) {
-  return [d.name, d.category, d.colour, d.formality, d.warmth, d.rain_safe, d.fit, d.length, d.pattern];
+  return [d.name, d.category, d.colour, d.formality, d.warmth, d.rain_safe, d.fit, d.length, d.pattern, d.fabric];
 }
 
 function revalidateItem(id: number) {
@@ -52,8 +52,8 @@ export async function createItem(
 
   try {
     const row = await queryOne<{ id: number }>(
-      `insert into items (user_id, front_photo_path, back_photo_path, name, category, colour, formality, warmth, rain_safe, fit, length, pattern)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
+      `insert into items (user_id, front_photo_path, back_photo_path, name, category, colour, formality, warmth, rain_safe, fit, length, pattern, fabric)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id`,
       [user.id, front_photo_path, back_photo_path, ...details(parsed.data)],
     );
     revalidatePath("/wardrobe");
@@ -74,7 +74,7 @@ export async function updateItem(id: number, input: ItemDetails): Promise<Action
   try {
     const row = await queryOne(
       `update items set name = $3, category = $4, colour = $5, formality = $6, warmth = $7, rain_safe = $8,
-         fit = $9, length = $10, pattern = $11
+         fit = $9, length = $10, pattern = $11, fabric = $12
        where id = $1 and user_id = $2 returning id`,
       [id, session.user.id, ...details(parsed.data)],
     );

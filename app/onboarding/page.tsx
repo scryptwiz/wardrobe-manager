@@ -21,7 +21,7 @@ async function Onboarding() {
   if (await getProfileRow()) redirect("/wardrobe");
   return (
     <>
-      <PageHeader eyebrow="Welcome" title="Let's set you up" action={<SignOutButton compact />} />
+      <PageHeader eyebrow="A few photos, then your closet" title="Set up your profile" action={<SignOutButton compact />} />
       <OnboardingFlow key={user.id} />
     </>
   );

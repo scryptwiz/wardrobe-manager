@@ -82,7 +82,7 @@ export default function TurntableScene({
         </Suspense>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.7, 0]}>
           <circleGeometry args={[1.25, 64]} />
-          <meshStandardMaterial color="#1c1916" roughness={0.6} />
+          <meshStandardMaterial color="#19191b" roughness={0.6} />
         </mesh>
         <ContactShadows position={[0, -1.69, 0]} opacity={0.5} scale={4} blur={2} far={3} resolution={256} />
       </Canvas>

@@ -86,7 +86,8 @@ export function EventDetail({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="mb-2 text-xs font-medium tracking-[0.2em] text-accent uppercase">
+          <p className="mb-2 flex items-center gap-3 text-sm text-muted">
+            <span className="h-px w-8 bg-line" />
             {eventTypeLabel(event.type)} · {event.setting === "indoor" ? "Indoor" : "Outdoor"}
           </p>
           <h1 className="font-display text-3xl leading-tight break-words sm:text-4xl">{event.name}</h1>
@@ -99,7 +100,7 @@ export function EventDetail({
       <ul className="flex flex-wrap gap-2">
         {facts.map(({ icon: Icon, value }, i) => (
           <li key={i} className="flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm">
-            <Icon className="size-4 text-accent" />
+            <Icon className="size-4 text-muted" strokeWidth={1.5} />
             {value}
           </li>
         ))}
@@ -122,7 +123,7 @@ export function EventDetail({
       </form>
 
       {event.notes.length ? (
-        <ul className="space-y-1 rounded-lg border border-accent/30 bg-accent/10 px-4 py-3 text-sm">
+        <ul className="space-y-1 rounded-lg border border-line bg-raised px-4 py-3 text-sm">
           {event.notes.map((note) => (
             <li key={note}>{note}</li>
           ))}
@@ -132,7 +133,7 @@ export function EventDetail({
       {needsStyling ? (
         <p className="text-sm text-muted">
           Add your skin tone and style in{" "}
-          <Link href="/profile" className="text-accent underline-offset-4 hover:underline">
+          <Link href="/profile" className="text-cream underline-offset-4 hover:underline">
             your profile
           </Link>{" "}
           for more personal suggestions.
@@ -146,10 +147,9 @@ export function EventDetail({
           {outfits.map((outfit, i) => (
             <motion.li
               key={outfit.id}
-              initial={{ opacity: 0, y: 24, rotateX: 10 }}
-              animate={{ opacity: 1, y: 0, rotateX: 0 }}
-              transition={{ duration: 0.45, delay: i * 0.08 }}
-              style={{ transformPerspective: 1000 }}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
             >
               <OutfitCard
                 key={`${previews.version}|${outfit.items.map((item) => `${item.id}:${item.category}`).join(",")}`}
@@ -163,9 +163,9 @@ export function EventDetail({
         </ul>
       ) : (
         <div className="flex flex-col items-center rounded-xl border border-dashed border-line px-6 py-16 text-center">
-          <Shirt className="mb-4 size-10 text-accent" />
+          <Shirt className="mb-4 size-8 text-muted" strokeWidth={1.5} />
           <h2 className="font-display text-2xl">No outfits yet</h2>
-          <p className="mt-2 mb-6 max-w-xs text-sm text-muted">Add a few more pieces, then refresh the suggestions.</p>
+          <p className="mt-2 mb-6 max-w-xs text-sm text-muted">Add a few more pieces, then refresh the suggestions</p>
           <ButtonLink href="/wardrobe/new">Add a piece</ButtonLink>
         </div>
       )}

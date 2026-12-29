@@ -6,7 +6,7 @@ export function Chip({ selected, children, onClick }: { selected: boolean; child
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-4 text-sm text-muted transition-colors hover:text-cream aria-pressed:border-accent aria-pressed:bg-accent/15 aria-pressed:text-cream"
+      className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-4 text-sm text-muted transition-colors hover:text-cream aria-pressed:border-cream/20 aria-pressed:bg-raised aria-pressed:text-cream"
     >
       {children}
     </button>
@@ -74,7 +74,7 @@ export function Rating({
             aria-label={`${label} ${n}`}
             aria-pressed={value === n}
             onClick={() => onChange(clearable && value === n ? null : n)}
-            className="min-h-11 rounded-lg border border-line text-sm text-muted transition-colors hover:text-cream aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-ink"
+            className="min-h-11 rounded-lg border border-line text-sm text-muted transition-colors hover:text-cream aria-pressed:border-cream/20 aria-pressed:bg-cream aria-pressed:text-ink"
           >
             {n}
           </button>

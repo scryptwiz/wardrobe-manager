@@ -3,6 +3,7 @@ import {
   CATEGORIES,
   COLOURS,
   type Category,
+  type Fabric,
   type Gender,
   type ItemDetails,
   type ItemStatus,
@@ -58,6 +59,8 @@ export function temperatureBand(temperature: number, setting: Setting = "outdoor
 const NEUTRALS = new Set(["Black", "White", "Grey", "Navy", "Beige", "Brown"]);
 const WARM = new Set(["Beige", "Brown", "Olive", "Orange", "Yellow", "Red", "Green"]);
 const COOL = new Set(["Navy", "Blue", "Purple", "Pink", "Burgundy", "Grey", "Black", "White"]);
+const FORMAL_FABRICS = new Set<Fabric>(["wool", "silk", "leather"]);
+const EASY_FABRICS = new Set<Fabric>(["denim", "synthetic", "cotton", "knit"]);
 
 const TONE_FAVOURITES: Record<SkinTone, string[]> = {
   fair: ["Navy", "Burgundy", "Green", "Blue", "Black", "Purple"],
@@ -70,11 +73,36 @@ const TONE_FAVOURITES: Record<SkinTone, string[]> = {
 
 const HEX = new Map<string, string>(COLOURS.map((c) => [c.name, c.hex]));
 
-function luminance(colour: string | null) {
+function rgbOf(colour: string | null) {
   const hex = colour ? HEX.get(colour) : undefined;
   if (!hex?.startsWith("#")) return null;
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+}
+
+function luminance(colour: string | null) {
+  const rgb = rgbOf(colour);
+  if (!rgb) return null;
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+function hueOf(colour: string | null) {
+  const rgb = rgbOf(colour);
+  if (!rgb) return null;
+  const [r, g, b] = rgb;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  if (d < 0.08) return null;
+  let h = 0;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
+function hueGap(a: number, b: number) {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
 }
 
 function isPatterned(piece: Piece) {
@@ -86,8 +114,9 @@ function isNeutral(piece: Piece) {
 }
 
 const DAY = 24 * 60 * 60 * 1000;
-const SLOT_LIMIT = 10;
-const LAYER_LIMIT = 5;
+const POOL_GAP = 0.08;
+const POOL_MIN = 8;
+const POOL_MAX = 24;
 
 const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 const average = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0.5);
@@ -99,6 +128,24 @@ function key(ids: number[]) {
 function pairs(ids: number[]) {
   const sorted = [...ids].sort((a, b) => a - b);
   return sorted.flatMap((a, i) => sorted.slice(i + 1).map((b) => `${a}-${b}`));
+}
+
+function mulberry32(seed: number) {
+  let t = seed >>> 0;
+  return () => {
+    t += 0x6d2b79f5;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function seedOf(event: SuggestionEvent, pieces: Piece[], exclude: number[][]) {
+  let hash = event.startsAt.getTime() >>> 0;
+  hash ^= event.type.length * 2654435761;
+  for (const piece of pieces) hash = Math.imul(hash ^ piece.id, 16777619);
+  for (const ids of exclude) for (const id of ids) hash = Math.imul(hash ^ id, 2246822519);
+  return hash >>> 0;
 }
 
 function learn(history: History[], startsAt: Date) {
@@ -121,6 +168,24 @@ function learn(history: History[], startsAt: Date) {
     }
   }
   return { item, pair, outfit, lastWorn };
+}
+
+function fitsOccasion(piece: Piece, event: SuggestionEvent) {
+  if (event.type === "work") {
+    if (piece.formality === 1) return false;
+    if (piece.category === "bottom" && piece.length === "short") return false;
+    if (piece.fit === "relaxed" && (piece.formality ?? 3) <= 2) return false;
+    if (piece.fabric === "synthetic" && (piece.formality ?? 3) <= 2) return false;
+  }
+  if (event.type === "sport") {
+    if (piece.formality != null && piece.formality > 2) return false;
+    if (piece.category !== "shoes" && piece.warmth != null && piece.warmth >= 4) return false;
+    if (piece.fabric && FORMAL_FABRICS.has(piece.fabric)) return false;
+  }
+  if ((event.type === "wedding" || event.type === "formal" || event.type === "church") && piece.formality === 1) {
+    return false;
+  }
+  return true;
 }
 
 export function suggestOutfits({
@@ -167,17 +232,17 @@ export function suggestOutfits({
   const slots = {} as Record<Category, Piece[]>;
   for (const { value, plural } of CATEGORIES) {
     const all = clean.filter((p) => p.category === value);
-    let kept = all.filter((p) => fitsEvent(p) && fitsWeather(p) && fitsRain(p));
+    let kept = all.filter((p) => fitsEvent(p) && fitsOccasion(p, event) && fitsWeather(p) && fitsRain(p));
     if (all.length && !kept.length) {
-      // Relax the filters rather than leave a gap in every outfit.
-      kept = all.filter((p) => fitsWeather(p) && fitsRain(p));
+      kept = all.filter((p) => fitsOccasion(p, event) && fitsWeather(p) && fitsRain(p));
+      if (!kept.length) kept = all.filter((p) => fitsWeather(p) && fitsRain(p));
       if (!kept.length) kept = all;
       if (value !== "outer_layer" && value !== "one_piece") {
         notes.push(`No ${plural.toLowerCase()} closely match this event, so the nearest options are used.`);
       }
     }
     const rank = (p: Piece) => formalityMatch(p) * 2 + warmthMatch(p) + freshness(p) + liking(p);
-    slots[value] = kept.sort((a, b) => rank(b) - rank(a) || a.id - b.id).slice(0, SLOT_LIMIT);
+    slots[value] = kept.sort((a, b) => rank(b) - rank(a) || a.id - b.id);
   }
 
   const shoes: (Piece | null)[] = slots.shoes.length ? slots.shoes : [null];
@@ -191,7 +256,7 @@ export function suggestOutfits({
   if (!slots.shoes.length) notes.push("Add some shoes to complete these outfits.");
 
   let layers: (Piece | null)[] = [null];
-  const outer = slots.outer_layer.slice(0, LAYER_LIMIT);
+  const outer = slots.outer_layer;
   if (band.layer === "required" && event.setting === "indoor" && event.temperature >= 15) {
     layers = [null, ...outer.filter((p) => (p.warmth ?? 3) <= 4)];
   } else if (band.layer === "required") {
@@ -219,23 +284,39 @@ export function suggestOutfits({
 
   candidates.sort((a, b) => b.score - a.score || key(a.pieces.map((p) => p.id)).localeCompare(key(b.pieces.map((p) => p.id))));
 
-  const pool = candidates.slice(0, 3000);
+  const best = candidates[0]?.score ?? 0;
+  const near = candidates.filter((c) => c.score >= best - POOL_GAP);
+  const pool = (near.length >= Math.min(POOL_MIN, candidates.length) ? near : candidates.slice(0, Math.min(POOL_MIN, candidates.length))).slice(
+    0,
+    POOL_MAX,
+  );
+  const random = mulberry32(seedOf(event, pieces, exclude));
   const chosen: typeof pool = [];
-  while (chosen.length < count && pool.length) {
-    let best = -1;
-    let bestScore = -Infinity;
-    pool.forEach((candidate, i) => {
-      const overlaps = chosen.map((c) => overlapOf(c.pieces, candidate.pieces));
-      if (overlaps.some((o) => o >= 0.75)) return;
-      const adjusted = candidate.score - overlaps.reduce((s, o) => s + o, 0) * 0.2;
-      if (adjusted > bestScore) {
-        bestScore = adjusted;
-        best = i;
+  const pickFrom = (source: typeof pool) => {
+    const remaining = [...source];
+    while (chosen.length < count && remaining.length) {
+      const eligible = remaining.filter((candidate) => chosen.every((c) => overlapOf(c.pieces, candidate.pieces) < 0.75));
+      if (!eligible.length) break;
+      const weights = eligible.map((candidate) => {
+        const overlap = chosen.reduce((sum, c) => sum + overlapOf(c.pieces, candidate.pieces), 0);
+        return Math.max(0.02, candidate.score - overlap * 0.2) ** 4;
+      });
+      const total = weights.reduce((sum, weight) => sum + weight, 0);
+      let ticket = random() * total;
+      let picked = eligible[eligible.length - 1];
+      for (let i = 0; i < eligible.length; i++) {
+        ticket -= weights[i];
+        if (ticket <= 0) {
+          picked = eligible[i];
+          break;
+        }
       }
-    });
-    if (best < 0) break;
-    chosen.push(pool.splice(best, 1)[0]);
-  }
+      chosen.push(picked);
+      remaining.splice(remaining.indexOf(picked), 1);
+    }
+  };
+  pickFrom(pool);
+  if (chosen.length < count) pickFrom(candidates.filter((c) => !chosen.includes(c)));
   chosen.sort((a, b) => b.score - a.score);
 
   if (chosen.length < count) {
@@ -289,14 +370,43 @@ type Context = {
   liking: (p: Piece) => number;
 };
 
-function harmonyOf(outfit: Piece[]) {
+function colourRelation(outfit: Piece[]) {
+  const accents = outfit.filter((p) => p.colour && !isNeutral(p));
+  if (accents.length <= 1) return 0.08;
+  const hues = accents.map((p) => hueOf(p.colour)).filter((h): h is number => h != null);
+  if (hues.length < 2) return 0;
+  const gap = hueGap(hues[0], hues[1]);
+  if (gap <= 40) return 0.1;
+  if (gap >= 150) return 0.06;
+  if (gap >= 70 && gap <= 110) return -0.08;
+  return -0.02;
+}
+
+function fabricHarmony(outfit: Piece[], event: SuggestionEvent) {
+  const fabrics = outfit.flatMap((p) => (p.fabric ? [p.fabric] : []));
+  if (!fabrics.length) return 0.55;
+  let score = 0.72;
+  const formal = fabrics.filter((f) => FORMAL_FABRICS.has(f)).length;
+  const easy = fabrics.filter((f) => EASY_FABRICS.has(f)).length;
+  if (formal && easy && event.formality >= 3) score -= 0.28;
+  if (outfit.some((p) => p.fabric === "synthetic") && event.formality >= 4) score -= 0.18;
+  if (outfit.some((p) => p.fabric === "silk") && outfit.some((p) => p.fabric === "denim")) score -= 0.12;
+  if (fabrics.every((f) => f === fabrics[0])) score += 0.08;
+  if (event.type === "sport" && fabrics.every((f) => f === "synthetic" || f === "knit" || f === "cotton")) score += 0.1;
+  if (event.type === "work" && fabrics.some((f) => f === "wool" || f === "cotton" || f === "linen")) score += 0.06;
+  return clamp(score);
+}
+
+function harmonyOf(outfit: Piece[], event: SuggestionEvent) {
   const coloured = outfit.filter((p) => p.colour);
   if (!coloured.length) return 0.55;
   const accents = new Set(coloured.filter((p) => !isNeutral(p)).map((p) => p.colour));
   let score = accents.size <= 1 ? 0.9 : accents.size === 2 ? 0.6 : 0.3;
+  score += colourRelation(outfit);
   if (outfit.filter(isPatterned).length > 1) score -= 0.3;
   const formalities = outfit.flatMap((p) => (p.formality == null ? [] : [p.formality]));
   if (formalities.length > 1 && Math.max(...formalities) - Math.min(...formalities) > 2) score -= 0.2;
+  score = score * 0.78 + fabricHarmony(outfit, event) * 0.22;
   return clamp(score);
 }
 
@@ -375,7 +485,7 @@ function scoreOutfit(outfit: Piece[], ctx: Context): Parts {
   if (rainy && layer?.rain_safe) warmth += 0.15;
   warmth = clamp(warmth);
 
-  const harmony = harmonyOf(outfit);
+  const harmony = harmonyOf(outfit, event);
   const personal = personalFit(outfit, ctx.wearer);
   const fresh = average(outfit.map(ctx.freshness));
   const pairTaste = average(pairs(ids).map((p) => clamp(0.5 + (taste.pair.get(p) ?? 0))));

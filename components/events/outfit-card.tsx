@@ -39,13 +39,13 @@ export function OutfitCard({
     save({ ...feedback, verdict: feedback.verdict === verdict ? null : verdict });
 
   const action =
-    "inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-line px-3 text-sm text-muted transition-colors hover:text-cream aria-pressed:border-accent aria-pressed:bg-accent/15 aria-pressed:text-cream";
+    "inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-line px-3 text-sm text-muted transition-colors hover:text-cream aria-pressed:border-cream/20 aria-pressed:bg-raised aria-pressed:text-cream";
 
   return (
     <article
       aria-label={`Outfit ${outfit.rank}`}
       className={`flex h-full flex-col rounded-xl border bg-panel p-4 transition-opacity ${
-        feedback.worn || feedback.verdict === "liked" ? "border-accent/60" : "border-line"
+        feedback.worn || feedback.verdict === "liked" ? "border-cream/20" : "border-line"
       } ${feedback.verdict === "rejected" ? "opacity-60" : ""}`}
     >
       <header className="mb-4 flex items-baseline justify-between gap-3">
@@ -64,7 +64,7 @@ export function OutfitCard({
                   <Link
                     href={`/wardrobe/${item.id}`}
                     transitionTypes={["nav-forward"]}
-                    className="flex items-center gap-2.5 py-2 text-sm transition-colors hover:text-accent"
+                    className="flex items-center gap-2.5 py-2 text-sm transition-colors hover:text-cream"
                   >
                     <span
                       aria-hidden

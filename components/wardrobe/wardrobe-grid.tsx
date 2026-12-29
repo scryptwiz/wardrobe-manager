@@ -28,9 +28,9 @@ export function WardrobeGrid({ items }: { items: Item[] }) {
         animate={{ opacity: 1, y: 0 }}
         className="flex flex-col items-center rounded-xl border border-dashed border-line px-6 py-20 text-center"
       >
-        <Shirt className="mb-4 size-10 text-accent" />
+        <Shirt className="mb-4 size-8 text-muted" strokeWidth={1.5} />
         <h2 className="font-display text-2xl">Your wardrobe is empty</h2>
-        <p className="mt-2 mb-6 max-w-xs text-sm text-muted">Add your first piece with a photo of its front and back.</p>
+        <p className="mt-2 mb-6 max-w-xs text-sm text-muted">Add your first piece with a photo of its front and back</p>
         <ButtonLink href="/wardrobe/new" transitionTypes={["nav-forward"]}>
           <Plus className="size-4" /> Add your first piece
         </ButtonLink>
@@ -63,9 +63,9 @@ export function WardrobeGrid({ items }: { items: Item[] }) {
                 type="button"
                 aria-pressed={category === f.value}
                 onClick={() => setCategory(f.value)}
-                className="min-h-10 shrink-0 rounded-lg border border-line px-4 text-sm text-muted transition-colors hover:text-cream aria-pressed:border-accent aria-pressed:bg-accent/15 aria-pressed:text-cream"
+                className="min-h-10 shrink-0 rounded-lg border border-line px-4 text-sm text-muted transition-colors hover:text-cream aria-pressed:border-cream/20 aria-pressed:bg-raised aria-pressed:text-cream"
               >
-                {f.plural} <span className="text-xs opacity-70">{count}</span>
+                {f.plural} <span className="text-xs tabular-nums opacity-70">{count}</span>
               </button>
             );
           })}
@@ -92,10 +92,9 @@ export function WardrobeGrid({ items }: { items: Item[] }) {
             <motion.li
               key={item.id}
               layout
-              initial={{ opacity: 0, y: 20, rotateX: 10 }}
-              animate={{ opacity: 1, y: 0, rotateX: 0 }}
-              transition={{ duration: 0.4, delay: Math.min(i, 8) * 0.04 }}
-              style={{ transformPerspective: 900 }}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: Math.min(i, 5) * 0.05, ease: [0.22, 1, 0.36, 1] }}
             >
               <ItemCard item={item} />
             </motion.li>

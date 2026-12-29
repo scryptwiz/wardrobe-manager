@@ -86,7 +86,7 @@ async function generate(
 ): Promise<SuggestionResult> {
   const [pieces, wearer, history] = await Promise.all([
     query<Piece>(
-      "select id, name, category, colour, formality, warmth, rain_safe, fit, length, pattern, status from items where user_id = $1",
+      "select id, name, category, colour, formality, warmth, rain_safe, fit, length, pattern, fabric, status from items where user_id = $1",
       [userId],
     ),
     queryOne<Wearer>(

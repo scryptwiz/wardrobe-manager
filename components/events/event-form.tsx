@@ -2,7 +2,6 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Choice, Rating } from "@/components/ui/choice";
 import { Field, FormError, Input } from "@/components/ui/field";
@@ -184,7 +183,7 @@ export function EventForm({ defaultLocation, defaultStart }: { defaultLocation: 
       <FormError message={error && !fields.includes(error.field ?? "") ? error.error : null} />
 
       <Button type="submit" disabled={saving} className="w-full sm:w-auto">
-        <Sparkles className="size-4" /> {saving ? "Putting outfits together…" : "Suggest outfits"}
+        {saving ? "Putting outfits together…" : "Suggest outfits"}
       </Button>
     </form>
   );

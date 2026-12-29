@@ -9,6 +9,7 @@ import { pipeline } from "node:stream/promises";
 import type { InferenceSession } from "onnxruntime-node";
 import sharp from "sharp";
 import { composite, refineAlpha, subjectBounds } from "./composite";
+import type { Matte } from "./dress";
 
 const MODEL = {
   url: "https://huggingface.co/studioludens/birefnet-lite-512/resolve/962e67969ec6acec9c19fab76acee4f5e22e990c/onnx/model_fp16.onnx",
@@ -119,10 +120,14 @@ async function matte(rgb: Buffer, width: number, height: number, region: Region)
   return alpha;
 }
 
-async function subjectAlpha(rgb: Buffer, width: number, height: number) {
+async function subjectAlpha(rgb: Buffer, width: number, height: number, kind: "person" | "garment" = "person") {
   const alpha = await matte(rgb, width, height, { left: 0, top: 0, width, height });
   const bounds = subjectBounds(alpha, width, height);
-  if (!bounds || bounds.coverage < 0.01 || bounds.coverage > 0.97) throw new NoSubjectError("No person found.");
+  const min = kind === "garment" ? 0.008 : 0.01;
+  const max = kind === "garment" ? 0.995 : 0.97;
+  if (!bounds || bounds.coverage < min || bounds.coverage > max) {
+    throw new NoSubjectError(kind === "garment" ? "No clothing found." : "No person found.");
+  }
 
   // A second, closer look sharpens edges when the person fills only part of the frame.
   const pad = Math.round(Math.max(width, height) * 0.05);
@@ -148,28 +153,85 @@ async function subjectAlpha(rgb: Buffer, width: number, height: number) {
   return refineAlpha(alpha, width, height);
 }
 
-/** Cuts the person out of a photo and places them on a plain studio backdrop. */
-export function removeBackground(photo: Buffer): Promise<Buffer> {
+async function prepare(photo: Buffer) {
+  return sharp(photo, { limitInputPixels: 40_000_000 })
+    .rotate()
+    .resize(1600, 1600, { fit: "inside", withoutEnlargement: true })
+    .removeAlpha()
+    .toColourspace("srgb")
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+}
+
+function enqueue<T>(work: () => Promise<T>): Promise<T> {
   const job = state.queue.then(async () => {
     clearTimeout(state.idle);
     try {
-      const { data, info } = await sharp(photo, { limitInputPixels: 40_000_000 })
-        .rotate()
-        .resize(1600, 1600, { fit: "inside", withoutEnlargement: true })
-        .removeAlpha()
-        .toColourspace("srgb")
-        .raw()
-        .toBuffer({ resolveWithObject: true });
-      const alpha = await subjectAlpha(data, info.width, info.height);
-      const result = composite(data, alpha, info.width, info.height);
-      if (!result) throw new NoSubjectError("No person found.");
-      return await sharp(result, { raw: { width: info.width, height: info.height, channels: 3 } })
-        .jpeg({ quality: 90 })
-        .toBuffer();
+      return await work();
     } finally {
       releaseLater();
     }
   });
   state.queue = job.catch(() => undefined);
   return job;
+}
+
+export type { Matte };
+
+async function matteUnlocked(photo: Buffer, kind: "person" | "garment"): Promise<Matte> {
+  const { data, info } = await prepare(photo);
+  const alpha = await subjectAlpha(data, info.width, info.height, kind);
+  return { rgb: data, alpha, width: info.width, height: info.height };
+}
+
+function toRgba(matte: Matte) {
+  const rgba = Buffer.alloc(matte.width * matte.height * 4);
+  for (let i = 0; i < matte.width * matte.height; i++) {
+    rgba[i * 4] = matte.rgb[i * 3];
+    rgba[i * 4 + 1] = matte.rgb[i * 3 + 1];
+    rgba[i * 4 + 2] = matte.rgb[i * 3 + 2];
+    rgba[i * 4 + 3] = Math.round(matte.alpha[i] * 255);
+  }
+  return rgba;
+}
+
+async function trimGarment(matte: Matte) {
+  const bounds = subjectBounds(matte.alpha, matte.width, matte.height);
+  if (!bounds) throw new NoSubjectError("No clothing found.");
+  const pad = 6;
+  const left = Math.max(0, bounds.left - pad);
+  const top = Math.max(0, bounds.top - pad);
+  const width = Math.min(matte.width, bounds.right + pad + 1) - left;
+  const height = Math.min(matte.height, bounds.bottom + pad + 1) - top;
+  return sharp(toRgba(matte), { raw: { width: matte.width, height: matte.height, channels: 4 } })
+    .extract({ left, top, width, height })
+    .png()
+    .toBuffer();
+}
+
+/** Separates the subject from the photo so a dressed look can be composited locally. */
+export function matteSubject(photo: Buffer, kind: "person" | "garment" = "person"): Promise<Matte> {
+  return enqueue(() => matteUnlocked(photo, kind));
+}
+
+/** Cuts the person out of a photo and places them on a plain studio backdrop. */
+export function removeBackground(photo: Buffer, kind: "person" | "garment" = "person"): Promise<Buffer> {
+  return enqueue(async () => {
+    const matte = await matteUnlocked(photo, kind);
+    const result = composite(matte.rgb, matte.alpha, matte.width, matte.height);
+    if (!result) throw new NoSubjectError(kind === "garment" ? "No clothing found." : "No person found.");
+    return sharp(result, { raw: { width: matte.width, height: matte.height, channels: 3 } })
+      .jpeg({ quality: 90 })
+      .toBuffer();
+  });
+}
+
+/** Cuts a garment out of its photo and returns a tightly cropped transparent PNG. */
+export function cutoutGarment(photo: Buffer): Promise<Buffer> {
+  return enqueue(async () => trimGarment(await matteUnlocked(photo, "garment")));
+}
+
+/** Same as cutoutGarment, for a photo that has already been read. */
+export function cutoutGarmentFromMatte(matte: Matte): Promise<Buffer> {
+  return trimGarment(matte);
 }

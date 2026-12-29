@@ -16,6 +16,7 @@ function piece(category: Piece["category"], colour: string, formality: number, w
     fit: null,
     length: null,
     pattern: null,
+    fabric: null,
     status: "clean",
     ...extra,
   };
@@ -152,6 +153,52 @@ describe("suggestOutfits", () => {
     const result = suggestOutfits({ pieces: [], event: base, wearer });
     assert.equal(result.outfits.length, 0);
     assert.equal(result.notes.length, 1);
+  });
+
+  it("keeps casual shorts and loungewear out of work outfits", () => {
+    const shirt = piece("top", "White", 3, 2);
+    const tee = piece("top", "Grey", 1, 1, { fit: "relaxed" });
+    const trousers = piece("bottom", "Navy", 3, 2);
+    const shorts = piece("bottom", "Black", 1, 1, { length: "short" });
+    const shoes = piece("shoes", "Black", 3, 2);
+    const { outfits } = suggestOutfits({
+      pieces: [shirt, tee, trousers, shorts, shoes],
+      event: { ...base, type: "work", formality: 3, setting: "indoor" },
+      wearer,
+    });
+    assert.ok(outfits.length > 0);
+    for (const outfit of outfits) {
+      assert.ok(!outfit.itemIds.includes(tee.id));
+      assert.ok(!outfit.itemIds.includes(shorts.id));
+    }
+  });
+
+  it("scores matching fabrics above athletic cloth with formal tailoring", () => {
+    const woolShirt = piece("top", "White", 4, 2, { fabric: "wool" });
+    const gymTop = piece("top", "White", 4, 2, { fabric: "synthetic" });
+    const trousers = piece("bottom", "Navy", 4, 2, { fabric: "wool" });
+    const shoes = piece("shoes", "Black", 4, 2, { fabric: "leather" });
+    const event = { ...base, type: "formal" as const, formality: 4 };
+    const matched = suggestOutfits({ pieces: [woolShirt, trousers, shoes], event, wearer }).outfits[0];
+    const mixed = suggestOutfits({ pieces: [gymTop, trousers, shoes], event, wearer }).outfits[0];
+    assert.ok(matched.score > mixed.score);
+  });
+
+  it("samples from the high-score pool without repeating the same three looks after a refresh", () => {
+    const first = suggestOutfits({ pieces: wardrobe, event: base, wearer }).outfits;
+    const again = suggestOutfits({ pieces: wardrobe, event: base, wearer }).outfits;
+    assert.deepEqual(
+      first.map((o) => o.itemIds),
+      again.map((o) => o.itemIds),
+    );
+    const refreshed = suggestOutfits({
+      pieces: wardrobe,
+      event: base,
+      wearer,
+      exclude: first.map((o) => o.itemIds),
+    }).outfits;
+    assert.ok(refreshed.length > 0);
+    assert.ok(refreshed.every((outfit) => first.every((shown) => shown.itemIds.join() !== outfit.itemIds.join())));
   });
 });
 

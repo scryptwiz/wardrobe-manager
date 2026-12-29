@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Maximize2, RotateCcw, Sparkles, X } from "lucide-react";
+import { Maximize2, RotateCcw, X } from "lucide-react";
+import StatusMark from "@/components/react-bits/StatusMark/StatusMark";
 import { Button } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
 import type { OutfitPreview } from "@/lib/events";
@@ -23,6 +24,19 @@ function requestPreview(outfitId: number, retry: boolean) {
     .finally(() => inFlight.delete(outfitId));
   inFlight.set(outfitId, request);
   return request;
+}
+
+function Wireframe() {
+  return (
+    <svg viewBox="0 0 200 300" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+      <g fill="none" stroke="#ededed" strokeOpacity="0.45" strokeWidth="1.4">
+        <ellipse cx="100" cy="42" rx="22" ry="28" />
+        <path d="M72 78 Q100 66 128 78 L142 168 L118 168 L114 278 L86 278 L82 168 L58 168 Z" />
+        <path d="M58 168 L42 230" />
+        <path d="M142 168 L158 230" />
+      </g>
+    </svg>
+  );
 }
 
 export function TryOn({
@@ -104,7 +118,7 @@ export function TryOn({
             className="group absolute inset-0 cursor-zoom-in"
           >
             <Photo src={preview.url} alt={label} className="h-full w-full" />
-            <span className="absolute right-2 bottom-2 grid size-9 place-items-center rounded-lg bg-ink/70 text-cream backdrop-blur transition-colors group-hover:bg-accent group-hover:text-accent-ink">
+            <span className="absolute right-2 bottom-2 grid size-9 place-items-center rounded-lg bg-ink/80 text-cream transition-colors group-hover:bg-raised">
               <Maximize2 className="size-4" />
             </span>
           </motion.button>
@@ -124,11 +138,11 @@ export function TryOn({
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close full screen"
-                  className="absolute top-4 right-4 grid size-11 place-items-center rounded-lg bg-ink/80 text-cream backdrop-blur transition-colors hover:bg-accent hover:text-accent-ink"
+                  className="absolute top-4 right-4 grid size-11 place-items-center rounded-lg bg-ink/80 text-cream transition-colors hover:bg-raised"
                 >
                   <X className="size-5" />
                 </button>
-                <p className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-lg bg-ink/80 px-3 py-1.5 text-sm backdrop-blur">
+                <p className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-lg bg-ink/80 px-3 py-1.5 text-sm">
                   Outfit {rank}
                 </p>
               </div>
@@ -137,29 +151,48 @@ export function TryOn({
         </>
       ) : (
         <>
-          <Photo src={bodyUrl} alt="" className="h-full w-full opacity-35 blur-[2px] grayscale" />
+          <Photo src={bodyUrl} alt="" fit="contain" className="h-full w-full opacity-35 blur-[2px] grayscale" />
           {enabled && waiting ? (
-            <span className="scan-line absolute inset-x-4 top-1/2 h-px bg-linear-to-r from-transparent via-accent to-transparent" />
+            <>
+              <div className="absolute inset-0 bg-ink/35" />
+              <Wireframe />
+              <span className="scan-line absolute inset-x-4 top-1/2 h-px bg-cream/40" />
+            </>
           ) : null}
-          <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-ink/40 p-6 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-ink/20 p-6 text-center">
             {preview.status === "unavailable" ? (
-              <p className="max-w-56 text-sm">{preview.error}</p>
+              <p role="status" className="max-w-56 text-sm">{preview.error}</p>
             ) : !enabled ? (
               <p className="max-w-56 text-sm text-muted">
                 Add <code className="text-cream">OPENAI_API_KEY</code> to see this outfit on you.
               </p>
             ) : preview.status === "failed" ? (
               <>
-                <p className="max-w-56 text-sm">{preview.error}</p>
+                <StatusMark
+                  status="failed"
+                  label={preview.error}
+                  color="#ededed"
+                  doneColor="#4cc38a"
+                  errorColor="#e5484d"
+                  strike={false}
+                  size={18}
+                  fontSize={13}
+                />
                 <Button variant="secondary" onClick={retry}>
                   <RotateCcw className="size-4" /> Try again
                 </Button>
               </>
             ) : (
-              <>
-                <Sparkles className="size-6 animate-pulse text-accent" />
-                <p className="text-sm">Dressing you in this outfit…</p>
-              </>
+              <StatusMark
+                status="running"
+                label="Dressing you in this outfit"
+                color="#ededed"
+                doneColor="#4cc38a"
+                errorColor="#e5484d"
+                strike={false}
+                size={18}
+                fontSize={13}
+              />
             )}
           </div>
         </>

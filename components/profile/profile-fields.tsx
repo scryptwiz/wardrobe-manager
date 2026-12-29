@@ -92,7 +92,7 @@ export function ProfileFields({
               type="button"
               aria-pressed={draft.gender === value}
               onClick={() => onChange({ ...draft, gender: value })}
-              className="min-h-10 rounded-lg border border-line px-5 text-sm text-muted transition-colors hover:text-cream aria-pressed:border-accent aria-pressed:bg-accent/15 aria-pressed:text-cream"
+              className="min-h-10 rounded-lg border border-line px-5 text-sm text-muted transition-colors hover:text-cream aria-pressed:border-cream/20 aria-pressed:bg-raised aria-pressed:text-cream"
             >
               {label}
             </button>
@@ -142,7 +142,7 @@ export function ProfileFields({
                 aria-pressed={draft.skin_tone === tone.value}
                 onClick={() => onChange({ ...draft, skin_tone: draft.skin_tone === tone.value ? null : tone.value })}
                 style={{ background: tone.hex }}
-                className="size-10 rounded-full border border-white/15 transition-transform hover:scale-110 aria-pressed:ring-2 aria-pressed:ring-accent aria-pressed:ring-offset-2 aria-pressed:ring-offset-ink"
+                className="size-10 rounded-full border border-cream/15 transition-colors hover:border-cream/40 aria-pressed:ring-2 aria-pressed:ring-accent aria-pressed:ring-offset-2 aria-pressed:ring-offset-ink"
               />
             ))}
           </div>

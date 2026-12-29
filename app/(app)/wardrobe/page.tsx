@@ -17,11 +17,11 @@ export default function WardrobePage() {
 }
 
 async function Wardrobe() {
-  const [profile, items] = await Promise.all([requireProfileRow(), listItems()]);
+  const [, items] = await Promise.all([requireProfileRow(), listItems()]);
   return (
     <>
       <PageHeader
-        eyebrow={`Hello, ${profile.display_name}`}
+        eyebrow={`${items.length} ${items.length === 1 ? "piece" : "pieces"}`}
         title="Your wardrobe"
         action={
           items.length ? (

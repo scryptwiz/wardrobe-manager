@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { Pause, Play, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
+import { FabricInspect } from "@/components/wardrobe/fabric-inspect";
 import { FlipCard } from "@/components/wardrobe/flip-card";
 import { SceneBoundary } from "./scene-boundary";
 import type { TurntableControl } from "./turntable-scene";
@@ -18,6 +19,8 @@ export function Turntable({ front, back, label }: { front: string | null; back: 
   const lastX = useRef(0);
   const [side, setSide] = useState<"front" | "back">("front");
   const [spinning, setSpinning] = useState(false);
+  const [inspecting, setInspecting] = useState(false);
+  const photo = side === "front" ? front : back;
 
   const flat = (
     <FlipCard
@@ -66,13 +69,24 @@ export function Turntable({ front, back, label }: { front: string | null; back: 
     }
   }
 
+  if (inspecting && photo) {
+    return (
+      <FabricInspect
+        src={photo}
+        alt={`${label}, ${side}`}
+        onFlip={() => setSide((value) => (value === "front" ? "back" : "front"))}
+        onClose={() => setInspecting(false)}
+      />
+    );
+  }
+
   return (
     <div className="space-y-4">
       {animate && front && back ? (
         <div
           role="img"
           aria-label={`${label} turntable preview`}
-          className="relative aspect-[4/5] cursor-grab touch-pan-y overflow-hidden rounded-xl border border-line bg-[radial-gradient(circle_at_50%_40%,#2b241d,#12100e_75%)] select-none active:cursor-grabbing"
+          className="relative aspect-[4/5] cursor-grab touch-pan-y overflow-hidden rounded-xl border border-line bg-panel select-none active:cursor-grabbing"
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             lastX.current = e.clientX;
@@ -106,6 +120,17 @@ export function Turntable({ front, back, label }: { front: string | null; back: 
         {animate ? (
           <Button variant="ghost" onClick={toggleSpin} aria-pressed={spinning}>
             {spinning ? <Pause className="size-4" /> : <Play className="size-4" />} {spinning ? "Stop" : "Spin"}
+          </Button>
+        ) : null}
+        {photo ? (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setSpinning(false);
+              setInspecting(true);
+            }}
+          >
+            Inspect fabric
           </Button>
         ) : null}
       </div>

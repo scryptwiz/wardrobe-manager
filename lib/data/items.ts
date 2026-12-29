@@ -7,7 +7,7 @@ import { signPhotos } from "./photos";
 type ItemRow = Omit<Item, "front_url" | "back_url" | "created_at"> & { created_at: Date };
 
 const COLUMNS =
-  "id, name, category, colour, formality, warmth, rain_safe, fit, length, pattern, status, front_photo_path, back_photo_path, created_at";
+  "id, name, category, colour, formality, warmth, rain_safe, fit, length, pattern, fabric, status, front_photo_path, back_photo_path, created_at";
 
 function toItem(row: ItemRow, urls: Map<string, string>): Item {
   return {

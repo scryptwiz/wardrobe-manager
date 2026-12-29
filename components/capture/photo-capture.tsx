@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Camera, ImageMinus, RotateCcw, SwitchCamera, Timer, Undo2, Upload, X } from "lucide-react";
+import StatusMark from "@/components/react-bits/StatusMark/StatusMark";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/field";
 import { Photo } from "@/components/ui/photo";
@@ -14,7 +15,7 @@ type Facing = "user" | "environment";
 function FramingGuide({ guide }: { guide: Guide }) {
   return (
     <svg viewBox="0 0 300 400" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-      <g fill="none" stroke="#f4ede2" strokeOpacity="0.8" strokeWidth="2" strokeDasharray="8 6">
+      <g fill="none" stroke="#ededed" strokeOpacity="0.7" strokeWidth="2" strokeDasharray="8 6">
         {guide === "face" ? <ellipse cx="150" cy="190" rx="80" ry="105" /> : null}
         {guide === "body" ? (
           <>
@@ -58,7 +59,7 @@ export function PhotoCapture({
   defaultFacing?: Facing;
   defaultTimer?: number;
   /** Removes the background from new photos and offers to do the same for the saved one. */
-  cutout?: "face" | "body";
+  cutout?: "face" | "body" | "garment";
   existingCutout?: boolean;
   onProcessing?: (processing: boolean) => void;
   onReset?: () => void;
@@ -92,7 +93,7 @@ export function PhotoCapture({
       setRemoving(shown);
       onProcessing?.(true);
       try {
-        const result = await removeBackground(source);
+        const result = await removeBackground(source, cutout === "garment" ? "garment" : "person");
         if (!alive.current) {
           releasePhoto(result);
           return;
@@ -120,7 +121,7 @@ export function PhotoCapture({
         }
       }
     },
-    [onChange, onProcessing],
+    [cutout, onChange, onProcessing],
   );
 
   const accept = useCallback(
@@ -243,7 +244,7 @@ export function PhotoCapture({
                   initial={{ scale: 1.6, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.6, opacity: 0 }}
-                  className="absolute inset-0 grid place-items-center font-display text-8xl text-cream drop-shadow-lg"
+                  className="absolute inset-0 grid place-items-center font-display text-8xl text-cream"
                   aria-live="assertive"
                 >
                   {countdown}
@@ -263,9 +264,20 @@ export function PhotoCapture({
           <motion.div key={preview} initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} className="h-full">
             <Photo src={preview} alt={label} className="h-full w-full" />
             {removing ? (
-              <div role="status" className="absolute inset-0 grid place-items-center bg-ink/50">
-                <span className="scan-line absolute inset-x-4 top-1/2 h-px bg-linear-to-r from-transparent via-accent to-transparent" />
-                <p className="rounded-lg bg-ink/80 px-3 py-2 text-sm text-cream backdrop-blur">Removing background…</p>
+              <div className="absolute inset-0 grid place-items-center bg-ink/50">
+                <span className="scan-line absolute inset-x-4 top-1/2 h-px bg-cream/40" />
+                <span className="rounded-lg bg-ink/80 px-3 py-2">
+                  <StatusMark
+                    status="running"
+                    label="Removing background"
+                    color="#ededed"
+                    doneColor="#4cc38a"
+                    errorColor="#e5484d"
+                    strike={false}
+                    size={18}
+                    fontSize={13}
+                  />
+                </span>
               </div>
             ) : null}
           </motion.div>
@@ -278,8 +290,8 @@ export function PhotoCapture({
             <div className="absolute inset-0 opacity-30">
               <FramingGuide guide={guide} />
             </div>
-            <span className="relative grid size-14 place-items-center rounded-lg bg-raised text-accent">
-              <Camera className="size-6" />
+            <span className="relative grid size-14 place-items-center rounded-lg bg-raised text-muted">
+              <Camera className="size-6" strokeWidth={1.5} />
             </span>
             <span className="relative font-medium">{label}</span>
             <span className="relative max-w-48 text-sm text-muted">{hint}</span>
@@ -353,7 +365,7 @@ export function PhotoCapture({
             <Undo2 className="size-4" /> Keep original
           </Button>
         ) : null}
-        {cutout && !live && !value && existingUrl && !existingCutout && !removing ? (
+        {cutout && cutout !== "garment" && !live && !value && existingUrl && !existingCutout && !removing ? (
           <Button
             variant="ghost"
             disabled={busy}

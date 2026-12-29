@@ -65,9 +65,13 @@ export async function compressFile(file: File): Promise<CapturedPhoto> {
   }
 }
 
-export async function removeBackground(source: CapturedPhoto | "face" | "body"): Promise<CapturedPhoto> {
+export async function removeBackground(
+  source: CapturedPhoto | "face" | "body",
+  kind: "person" | "garment" = "person",
+): Promise<CapturedPhoto> {
   const saved = typeof source === "string";
-  const response = await fetch(saved ? `/api/profile/cutout?saved=${source}` : "/api/profile/cutout", {
+  const endpoint = saved ? `/api/profile/cutout?saved=${source}` : kind === "garment" ? "/api/items/cutout" : "/api/profile/cutout";
+  const response = await fetch(endpoint, {
     method: "POST",
     ...(saved ? {} : { headers: { "content-type": PHOTO_TYPE }, body: source.blob }),
   }).catch(() => null);

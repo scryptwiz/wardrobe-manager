@@ -23,6 +23,7 @@ export function AddItemFlow() {
   const [back, setBack] = usePhoto();
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [saving, setSaving] = useState(false);
+  const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<{ error: string; field?: string } | null>(null);
 
   async function submit(event: React.FormEvent) {
@@ -85,6 +86,8 @@ export function AddItemFlow() {
               hint="Lay the piece flat or hang it against a plain background."
               guide="garment"
               value={front}
+              cutout="garment"
+              onProcessing={setProcessing}
               onChange={setFront}
             />
           ) : step === 1 ? (
@@ -93,6 +96,8 @@ export function AddItemFlow() {
               hint="Turn the piece over and capture the back."
               guide="garment"
               value={back}
+              cutout="garment"
+              onProcessing={setProcessing}
               onChange={setBack}
             />
           ) : (
@@ -117,14 +122,14 @@ export function AddItemFlow() {
 
       <div className="mt-8 flex justify-between gap-3">
         {step > 0 ? (
-          <Button variant="ghost" onClick={() => setStep(step - 1)} disabled={saving}>
+          <Button variant="ghost" onClick={() => setStep(step - 1)} disabled={saving || processing}>
             Back
           </Button>
         ) : (
           <span />
         )}
         {step < 2 ? (
-          <Button onClick={() => setStep(step + 1)} disabled={step === 0 ? !front : !back}>
+          <Button onClick={() => setStep(step + 1)} disabled={processing || (step === 0 ? !front : !back)}>
             Continue
           </Button>
         ) : (

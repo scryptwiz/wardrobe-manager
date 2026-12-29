@@ -10,15 +10,14 @@ export const metadata: Metadata = { title: "Sign in" };
 
 export default function LoginPage() {
   return (
-    <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-12">
-      <div className="pointer-events-none absolute -top-40 left-1/2 size-[36rem] -translate-x-1/2 rounded-full bg-accent/10 blur-3xl" />
-      <div className="relative w-full max-w-sm">
-        <Link href="/" className="mb-10 inline-block font-display text-lg text-accent">
+    <main className="flex flex-1 items-center justify-center px-4 py-12">
+      <div className="w-full max-w-sm">
+        <Link href="/" className="mb-10 inline-block text-base font-medium text-cream">
           Wardrobe Manager
         </Link>
-        <h1 className="font-display text-4xl">Welcome back</h1>
-        <p className="mt-2 mb-8 text-muted">Sign in to open your wardrobe.</p>
-        <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-panel" />}>
+        <h1 className="font-display text-4xl">Sign in</h1>
+        <p className="mt-2 mb-8 text-muted">Open your wardrobe to add pieces and plan outfits</p>
+        <Suspense fallback={<div className="h-64 rounded-xl border border-line bg-panel" />}>
           <LoginContent />
         </Suspense>
       </div>

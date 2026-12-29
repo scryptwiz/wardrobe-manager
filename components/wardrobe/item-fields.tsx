@@ -2,7 +2,7 @@
 
 import { Chip, Choice, Rating } from "@/components/ui/choice";
 import { Field, Input } from "@/components/ui/field";
-import { CATEGORIES, COLOURS, FITS, itemLabel, LENGTHS, PATTERNS, type Category, type ItemDetails } from "@/lib/wardrobe";
+import { CATEGORIES, COLOURS, FABRICS, FITS, itemLabel, LENGTHS, PATTERNS, type Category, type ItemDetails } from "@/lib/wardrobe";
 
 export type ItemDraft = Omit<ItemDetails, "category" | "name"> & { category: Category | null; name: string };
 
@@ -16,6 +16,7 @@ export const EMPTY_DRAFT: ItemDraft = {
   fit: null,
   length: null,
   pattern: null,
+  fabric: null,
 };
 
 export function draftFrom(item: ItemDetails): ItemDraft {
@@ -29,6 +30,7 @@ export function draftFrom(item: ItemDetails): ItemDraft {
     fit: item.fit,
     length: item.length,
     pattern: item.pattern,
+    fabric: item.fabric,
   };
 }
 
@@ -91,7 +93,7 @@ export function ItemFields({
               aria-pressed={draft.colour === c.name}
               onClick={() => set("colour", draft.colour === c.name ? null : c.name)}
               style={{ background: c.hex }}
-              className="size-9 rounded-full border border-white/15 transition-transform hover:scale-110 aria-pressed:ring-2 aria-pressed:ring-accent aria-pressed:ring-offset-2 aria-pressed:ring-offset-ink"
+              className="size-9 rounded-full border border-cream/15 transition-colors hover:border-cream/40 aria-pressed:ring-2 aria-pressed:ring-accent aria-pressed:ring-offset-2 aria-pressed:ring-offset-ink"
             />
           ))}
         </div>
@@ -121,6 +123,7 @@ export function ItemFields({
           </>
         )}
         <Choice label="Pattern" options={PATTERNS} value={draft.pattern} onChange={(v) => set("pattern", v)} optional />
+        <Choice label="Fabric" options={FABRICS} value={draft.fabric} onChange={(v) => set("fabric", v)} optional />
       </div>
     </div>
   );

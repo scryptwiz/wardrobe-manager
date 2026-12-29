@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, Sparkles } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import { MathUtils, type Group } from "three";
 import { Character, type CharacterPose } from "./character";
 import { Garment, type GarmentKind } from "./garment";
@@ -157,7 +157,7 @@ function Stage({ pose }: { pose: CharacterPose }) {
 }
 
 function Podium() {
-  const gold = <meshStandardMaterial color="#e0a458" emissive="#e0a458" emissiveIntensity={0.45} metalness={0.6} roughness={0.3} />;
+  const gold = <meshStandardMaterial color="#e0a458" emissive="#e0a458" emissiveIntensity={0.18} metalness={0.55} roughness={0.35} />;
   return (
     <group>
       <mesh position={[0, -0.05, 0]}>
@@ -247,7 +247,6 @@ export default function LandingScene() {
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
         <Lighting />
-        <Sparkles count={70} scale={[12, 7, 5]} size={2} speed={0.3} opacity={0.6} color="#e0a458" />
         <Suspense fallback={null}>
           <Stage pose={pose} />
         </Suspense>

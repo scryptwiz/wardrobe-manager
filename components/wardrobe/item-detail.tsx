@@ -10,6 +10,7 @@ import { FormError } from "@/components/ui/field";
 import { deleteItem, setItemStatus, updateItem } from "@/lib/actions/items";
 import {
   categoryLabel,
+  FABRICS,
   firstIssue,
   FITS,
   itemDetailsSchema,
@@ -75,6 +76,7 @@ export function ItemDetail({ item }: { item: Item }) {
     ...(item.fit ? [["Fit", optionLabel(FITS, item.fit)]] : []),
     ...(item.length ? [["Length", optionLabel(LENGTHS, item.length)]] : []),
     ...(item.pattern ? [["Pattern", optionLabel(PATTERNS, item.pattern)]] : []),
+    ...(item.fabric ? [["Fabric", optionLabel(FABRICS, item.fabric)]] : []),
   ];
 
   return (
@@ -85,7 +87,10 @@ export function ItemDetail({ item }: { item: Item }) {
 
       <div className="space-y-6">
         <div>
-          <p className="mb-2 text-xs font-medium tracking-[0.2em] text-accent uppercase">{categoryLabel(item.category)}</p>
+          <p className="mb-2 flex items-center gap-3 text-sm text-muted">
+            <span className="h-px w-8 bg-line" />
+            {categoryLabel(item.category)}
+          </p>
           <h1 className="font-display text-3xl break-words sm:text-4xl">{label}</h1>
         </div>
 
@@ -96,7 +101,7 @@ export function ItemDetail({ item }: { item: Item }) {
               type="button"
               aria-pressed={status === value}
               onClick={() => changeStatus(value)}
-              className="min-h-10 rounded-md px-5 text-sm text-muted transition-colors aria-pressed:bg-accent aria-pressed:text-accent-ink"
+              className="min-h-10 rounded-md px-5 text-sm text-muted transition-colors aria-pressed:bg-cream aria-pressed:text-ink"
             >
               {value === "clean" ? "Clean" : "In laundry"}
             </button>
